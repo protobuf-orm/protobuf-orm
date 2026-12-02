@@ -308,7 +308,11 @@ option (orm.message) = {
 };
 ```
 
-An index must reference at least one prop. `hidden: true` writes the index to
+An index must reference at least one prop, and no two indexes of an entity
+say one name. An index may say none (the database's is then named after its
+columns), unless it is unique and not hidden, since its member in the reference
+is named after it. `disabled: true` means the index is not there, as on a field.
+`hidden: true` writes the index to
 the schema (as a unique constraint) but excludes it from generated request
 messages. `includes_erased: true` belongs to
 [soft deletion](#erased-fields-soft-deletion) and is described there.

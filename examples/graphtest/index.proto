@@ -93,3 +93,92 @@ message IndexHiddenBeginsAlike {
     ]
   };
 }
+
+// A disabled index is not there: it meets nothing, not by its number and not
+// by its name, and the rest of it is not read.
+message IndexDisabled {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  int32 product = 2 [(orm.field) = {}];
+  int32 ordinal = 3 [(orm.field) = {}];
+
+  option (orm.message) = {
+    indexes: [
+      {
+        name: "by_ordinal"
+        refs: [
+          {
+            name: "product"
+            number: 2
+          },
+          {
+            name: "ordinal"
+            number: 3
+          }
+        ]
+        unique: true
+      },
+      {
+        disabled: true
+        name: "by_ordinal"
+        refs: [
+          {
+            name: "product"
+            number: 2
+          },
+          {
+            name: "nowhere"
+            number: 9
+          }
+        ]
+        unique: true
+      }
+    ]
+  };
+}
+
+// Indexes that say no name: the database's are named after their columns, so
+// two of them are not two of one name. A unique one is hidden, having no name
+// to be a member of the reference by.
+message IndexUnnamed {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  int32 product = 2 [(orm.field) = {}];
+  int32 ordinal = 3 [(orm.field) = {}];
+  string serial = 4 [(orm.field) = {}];
+
+  option (orm.message) = {
+    indexes: [
+      {
+        refs: [
+          {
+            name: "product"
+            number: 2
+          }
+        ]
+      },
+      {
+        refs: [
+          {
+            name: "ordinal"
+            number: 3
+          }
+        ]
+      },
+      {
+        refs: [
+          {
+            name: "product"
+            number: 2
+          },
+          {
+            name: "serial"
+            number: 4
+          }
+        ]
+        unique: true
+        hidden: true
+      }
+    ]
+  };
+}

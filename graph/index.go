@@ -58,6 +58,16 @@ func parseIndex(
 		props:  []Prop{},
 	}
 
+	// A disabled index is not there, as a disabled prop is not (see
+	// parseProp): nil, and nothing else of it is read. The number is the one
+	// thing refused on it, for the reason it is refused on a hidden index.
+	if opts.GetDisabled() {
+		if opts.HasNumber() {
+			return nil, errors.New(": number says nothing about an index that is disabled, since it is not a member of the reference")
+		}
+		return nil, nil
+	}
+
 	if len(opts.GetRefs()) == 0 {
 		return nil, errors.New(": index must reference at least one prop")
 	}
@@ -92,11 +102,13 @@ func parseIndex(
 	}
 
 	// The number is that of a member of the reference, which only a unique
-	// index has, and a member is a field of a message, so it is a number a
-	// field could have.
+	// index that is not hidden has, and a member is a field of a message, so it
+	// is a number a field could have.
 	if opts.HasNumber() {
 		if !opts.GetUnique() {
 			errs = append(errs, errors.New(": number says nothing about an index that is not unique, since only a unique index is a member of the reference"))
+		} else if opts.GetHidden() {
+			errs = append(errs, errors.New(": number says nothing about an index that is hidden, since it is not a member of the reference"))
 		} else if n := protowire.Number(opts.GetNumber()); !n.IsValid() ||
 			(protowire.FirstReservedNumber <= n && n <= protowire.LastReservedNumber) {
 			errs = append(errs, fmt.Errorf(": number %d is not one a field can have: it is from %d to %d, and not from %d to %d",
@@ -105,6 +117,14 @@ func parseIndex(
 				protowire.FirstReservedNumber, protowire.LastReservedNumber,
 			))
 		}
+	}
+
+	// A unique index that is not hidden is a member of the reference, and a
+	// member is named after its index: one of no name was written as a member
+	// of no name, which does not compile. An index of no name is otherwise
+	// fine, the database's being named after its columns.
+	if opts.GetName() == "" && opts.GetUnique() && !opts.GetHidden() {
+		errs = append(errs, errors.New(": a unique index is a member of the reference, which is named after the index: name it, or hide it"))
 	}
 
 	if len(errs) > 0 {

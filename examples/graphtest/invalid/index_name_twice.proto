@@ -1,0 +1,60 @@
+edition = "2023";
+
+package graphtest;
+
+import "orm.proto";
+
+option go_package = "github.com/protobuf-orm/protobuf-orm/internal/examples/graphtest";
+
+message IndexNameTwice {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  int32 product = 2 [(orm.field) = {}];
+  int32 ordinal = 3 [(orm.field) = {}];
+  string serial = 4 [(orm.field) = {}];
+
+  // Two indexes of one name, one of them hidden: a hidden index is still an
+  // index of the schema, called what it is called.
+  option (orm.message) = {
+    indexes: [
+      {
+        name: "by_product"
+        refs: [
+          {
+            name: "product"
+            number: 2
+          },
+          {
+            name: "ordinal"
+            number: 3
+          }
+        ]
+        unique: true
+      },
+      {
+        name: "by_serial"
+        refs: [
+          {
+            name: "serial"
+            number: 4
+          }
+        ]
+      },
+      {
+        name: "by_product"
+        refs: [
+          {
+            name: "serial"
+            number: 4
+          },
+          {
+            name: "product"
+            number: 2
+          }
+        ]
+        unique: true
+        hidden: true
+      }
+    ]
+  };
+}

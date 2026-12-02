@@ -200,14 +200,45 @@ func parseEntity(
 	}
 
 	// Parse indexes.
+	named := map[string][]int{}
 	for i, index_opt := range opts.GetIndexes() {
 		index, err := parseIndex(ctx, v, index_opt)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("[%d(%s)]%w", i, index_opt.GetName(), err))
 			continue
 		}
+		if index == nil {
+			// Disabled index.
+			continue
+		}
 
+		if name := index.Name(); name != "" {
+			named[name] = append(named[name], i)
+		}
 		v.indexes = append(v.indexes, index)
+	}
+	// An index's name is what the schema's index is called and what names its
+	// member and its message in the reference, so two of one name are two
+	// things called the same. An index that says no name is not called the
+	// same as another that says none: the database's index is named after its
+	// columns, and it has no member (see parseIndex). A disabled index is not
+	// there, so it meets nothing.
+	for _, name := range slices.Sorted(maps.Keys(named)) {
+		at := named[name]
+		if len(at) < 2 {
+			continue
+		}
+		ps := make([]string, len(at))
+		for i, p := range at {
+			ps[i] = fmt.Sprintf("[%d]", p)
+		}
+		all := "all"
+		if len(at) == 2 {
+			all = "both"
+		}
+		errs = append(errs, fmt.Errorf(": indexes %s are %s named %q: an index's name is its own, so name them otherwise",
+			strings.Join(ps, " and "), all, name,
+		))
 	}
 	if len(errs) > 0 {
 		return nil, fmt.Errorf(".{indexes}%w", errors.Join(errs...))
@@ -235,8 +266,8 @@ func parseEntity(
 // one number.
 //
 // The reference is the message that names a row: one member for the key, one
-// for each unique field, and one for each unique index that is neither hidden
-// nor disabled. A field's member takes the field's number and an index's takes
+// for each unique field, and one for each unique index that is not hidden (a
+// disabled one is not among the indexes at all). A field's member takes the field's number and an index's takes
 // [Index.Number], which is the number of its first field unless the index says
 // one, so an index can meet a unique field or another index. It is refused
 // here, as the graph is built, so that every generator fails on it the same
@@ -265,7 +296,7 @@ func (v *protoEntity) checkRefNumbers() error {
 	}
 	for index_ := range v.Indexes() {
 		index := index_.(*protoIndex)
-		if !index.IsUnique() || index.IsHidden() || index.opts.GetDisabled() {
+		if !index.IsUnique() || index.IsHidden() {
 			continue
 		}
 		add("index", index)

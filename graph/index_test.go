@@ -100,6 +100,58 @@ func TestIndexNumber(t *testing.T) {
 		x.ErrorContains(err, "graphtest.IndexNumberZero.{indexes}[0(by_product)]: number 0 is not one a field can have")
 		x.ErrorContains(err, "graphtest.IndexNumberReserved.{indexes}[0(by_product)]: number 19000 is not one a field can have")
 	}))
+	t.Run("a number on a hidden index is refused",
+		refuses(graphtest.File_graphtest_invalid_index_number_hidden_proto,
+			"graphtest.IndexNumberHidden.{indexes}[0(by_product)]: number says nothing about an index that is hidden"))
+	t.Run("a number on a disabled index is refused",
+		refuses(graphtest.File_graphtest_invalid_index_number_disabled_proto,
+			"graphtest.IndexNumberDisabled.{indexes}[0(by_product)]: number says nothing about an index that is disabled"))
+}
+
+// `disabled` on an index says what it says on a field or a verb: the thing is
+// not there. Every generator reads indexes through the graph, so the graph is
+// where it is left out.
+func TestIndexDisabled(t *testing.T) {
+	t.Run("a disabled index is not among the indexes, nor the keys", WithEntity(graphtest.File_graphtest_index_proto, "IndexDisabled", func(x *require.Assertions, g *graph.Graph, entity graph.Entity) {
+		indexes := slices.Collect(entity.Indexes())
+		x.Len(indexes, 1)
+		x.Equal("ordinal", slices.Collect(indexes[0].Props())[1].Name(), "the one there is the enabled one")
+
+		keys := []string{}
+		for k := range entity.Keys() {
+			keys = append(keys, k.Name())
+		}
+		x.Equal([]string{"id", "by_ordinal"}, keys)
+	}))
+}
+
+func TestIndexName(t *testing.T) {
+	t.Run("two indexes of one name are refused, both named", WithGraph(func(ctx context.Context, x *require.Assertions, g *graph.Graph) {
+		err := graph.Parse(ctx, g, graphtest.File_graphtest_invalid_index_name_twice_proto)
+		x.Error(err)
+		x.ErrorContains(err, `graphtest.IndexNameTwice.{indexes}: indexes [0] and [2] are both named "by_product": an index's name is its own, so name them otherwise`)
+		x.NotContains(err.Error(), "by_serial")
+	}))
+
+	// An index that says no name is named by the database after its columns,
+	// so indexes of no name are not two of one name.
+	t.Run("indexes of no name are not two of one name", WithEntity(graphtest.File_graphtest_index_proto, "IndexUnnamed", func(x *require.Assertions, g *graph.Graph, entity graph.Entity) {
+		indexes := slices.Collect(entity.Indexes())
+		x.Len(indexes, 3)
+		for _, idx := range indexes {
+			x.Empty(idx.Name())
+		}
+
+		// And the unique one, being hidden, is no member of the reference.
+		x.True(indexes[2].IsUnique())
+		x.True(indexes[2].IsHidden())
+	}))
+
+	// A member of the reference is named after its index, and one of no name
+	// was a member of no name, which does not compile.
+	t.Run("a unique index of no name that is not hidden is refused",
+		refuses(graphtest.File_graphtest_invalid_index_unnamed_unique_proto,
+			"graphtest.IndexUnnamedUnique.{indexes}[0()]: a unique index is a member of the reference, which is named after the index: name it, or hide it"))
 }
 
 func indexNamed(x *require.Assertions, entity graph.Entity, name string) graph.Index {

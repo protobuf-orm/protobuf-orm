@@ -248,7 +248,16 @@ func (x *Index) ClearNumber() {
 type Index_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Disabled  *bool
+	// A disabled index is not there, as a disabled field or verb is not: it is
+	// not written to the schema and it is not a member of the reference. The
+	// rest of it is kept for whoever enables it again and is not read, except
+	// that a `number` said on it is refused rather than ignored.
+	Disabled *bool
+	// What the index is called: the database's index, and the member and the
+	// message that name a row by it in the entity's reference. Two indexes of
+	// one entity do not say the same name. Left out, the database's index is
+	// named after its columns, and a unique index has nothing to name its member
+	// by, so it is refused unless it is hidden.
 	Name      *string
 	Refs      []*Ref
 	Unique    *bool
@@ -283,8 +292,9 @@ type Index_builder struct {
 	// the number and leaves the order alone.
 	//
 	// A member's number is on the wire, so once said it is kept, as a field's
-	// is. It says something only about a unique index, and it is refused on one
-	// that is not, as is a number no field could have.
+	// is. It says something only about a unique index that is neither hidden
+	// nor disabled, and it is refused on any other, as is a number no field
+	// could have.
 	Number *int32
 }
 
