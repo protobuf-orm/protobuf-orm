@@ -208,3 +208,33 @@ func TestEntityIndexes(t *testing.T) {
 		}
 	}))
 }
+
+// Every generator writes an entity into Go by its name, where Go knows its
+// message by what protoc-gen-go called it. A name that is not that cannot work,
+// so the graph refuses it, by name, saying the name to give.
+func TestEntityGoName(t *testing.T) {
+	t.Run("an entity not named as Go names it is refused, every one of the file at once", WithGraph(func(ctx context.Context, x *require.Assertions, g *graph.Graph) {
+		err := graph.Parse(ctx, g, graphtest.File_graphtest_invalid_entity_name_not_go_proto)
+		x.Error(err)
+		x.ErrorContains(err, `graphtest.spool: an entity is written into Go by its name, and protoc-gen-go names this message "Spool": name the entity so`)
+		x.ErrorContains(err, `graphtest.func: an entity is written into Go by its name, and protoc-gen-go names this message "Func": name the entity so`)
+		x.ErrorContains(err, `graphtest.my_spool: an entity is written into Go by its name, and protoc-gen-go names this message "MySpool": name the entity so`)
+		x.ErrorContains(err, `graphtest.EntityO2m: an entity is written into Go by its name, and protoc-gen-go names this message "EntityO2M": name the entity so`)
+		x.NotContains(err.Error(), "EntityNamedAsGo")
+		x.Empty(g.Entities, "and nothing of the file is in the graph")
+	}))
+	t.Run("an entity declared in a message and reached by an edge is refused, told to be declared at the top of its file", WithGraph(func(ctx context.Context, x *require.Assertions, g *graph.Graph) {
+		err := graph.Parse(ctx, g, graphtest.File_graphtest_invalid_entity_nested_edge_proto)
+		x.Error(err)
+		x.ErrorContains(err, `graphtest.EntityNestsTarget.Part: an entity is written into Go by its name, and protoc-gen-go names this message "EntityNestsTarget_Part", which a message declared inside another is never named: declare the entity at the top of its file`)
+		x.NotContains(err.Error(), "graphtest.EntityNestsTarget:")
+		x.Empty(g.Entities)
+	}))
+	t.Run("an entity declared in a message that no edge names is not in the graph", WithGraph(func(ctx context.Context, x *require.Assertions, g *graph.Graph) {
+		file := graphtest.File_graphtest_entity_nested_proto
+		err := graph.Parse(ctx, g, file)
+		x.NoError(err)
+		x.Contains(g.Entities, file.FullName().Append("EntityHoldsNested"))
+		x.Len(g.Entities, 1)
+	}))
+}

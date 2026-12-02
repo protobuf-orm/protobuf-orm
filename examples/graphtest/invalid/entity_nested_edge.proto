@@ -1,0 +1,26 @@
+edition = "2023";
+
+package graphtest;
+
+import "orm.proto";
+
+option go_package = "github.com/protobuf-orm/protobuf-orm/internal/examples/graphtest";
+
+// An entity declared inside another message is not read as one of the file's
+// entities, but an edge's target is parsed wherever it is declared, so it
+// reaches the graph that way. protoc-gen-go names it `EntityNestsTarget_Part`,
+// not `Part`, so it is refused, and told to be declared at the top of its
+// file, since no name it could be given where it stands is its Go name.
+message EntityNestsTarget {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  message Part {
+    int32 id = 1 [(orm.field) = {key: true}];
+
+    option (orm.message) = {};
+  }
+
+  Part part = 2 [(orm.edge) = {}];
+
+  option (orm.message) = {};
+}

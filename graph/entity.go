@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/protobuf-orm/protobuf-orm/internal/goname"
 	"github.com/protobuf-orm/protobuf-orm/internal/iters"
 	"github.com/protobuf-orm/protobuf-orm/ormpb"
 	"google.golang.org/protobuf/proto"
@@ -328,6 +329,32 @@ func (v *protoEntity) checkRefNumbers() error {
 	}
 
 	return errors.Join(errs...)
+}
+
+// checkGoName refuses an entity whose name is not the one protoc-gen-go gives
+// its message.
+//
+// Every generator writes an entity into Go by its name -- the message, its
+// reference, its service -- where Go knows the message by what protoc-gen-go
+// called it: `message spool` is `Spool` there, so `spool` is undefined, and
+// `message func` is not even Go. Such a name cannot work, so it is refused as
+// the graph is built, saying the name to give. A top-level message is its own
+// Go name when camel-casing leaves it as it is. A message declared in another
+// is never: `Outer.Inner` is `Outer_Inner` in Go and `Inner` here. [Parse]
+// reads a file's top-level messages, but an edge's target is parsed wherever
+// it is declared, so such an entity can reach the graph that way, and is
+// refused the same.
+func (v *protoEntity) checkGoName() error {
+	name := goname.Of(v.source)
+	if name == v.Name() {
+		return nil
+	}
+	// A nested message cannot be named its Go name where it stands, so it is
+	// told where to stand instead.
+	if _, nested := v.source.Parent().(protoreflect.MessageDescriptor); nested {
+		return fmt.Errorf(": an entity is written into Go by its name, and protoc-gen-go names this message %q, which a message declared inside another is never named: declare the entity at the top of its file", name)
+	}
+	return fmt.Errorf(": an entity is written into Go by its name, and protoc-gen-go names this message %q: name the entity so", name)
 }
 
 // resolveInverses finds the edge each `from` names, and stages what a

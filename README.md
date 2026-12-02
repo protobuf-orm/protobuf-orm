@@ -152,6 +152,13 @@ message Disabled { option (orm.message) = {disabled: true}; } // NOT an entity
 
 Every entity must declare exactly one [key](#keys).
 
+An entity is named as protoc-gen-go names its message, since every generator
+writes it into Go by its name: `message spool` (Go's `Spool`), `message O2m`
+(Go's `O2M`: a letter after a digit begins a word) and `message func` are
+refused, saying the name to give. An entity declared inside another message
+(`Outer.Inner` is Go's `Outer_Inner`), which reaches the graph only as an
+edge's target, is refused too, saying to declare it at the top of its file.
+
 ### Fields
 
 Mark a field with `orm.field`. If you omit the option entirely (or leave its

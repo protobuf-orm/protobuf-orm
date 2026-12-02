@@ -161,8 +161,9 @@ type to its storage category.
 
 1. **Clone** the graph so a failed parse does not mutate the caller's graph
    (`Parse` only merges back on full success).
-2. For each top-level message, call `parseEntity`. (Nested messages are not
-   parsed as entities.)
+2. For each top-level message, call `parseEntity`. (A nested message is
+   parsed only as an edge's target, and then refused, saying to declare it at
+   the top of its file; see 4.)
 3. `parseEntity` (`graph/entity.go`):
    - Skips messages without `orm.message` (or with `disabled:true`).
    - **Forward-declares** the entity in the graph *before* parsing its props, so
@@ -175,6 +176,8 @@ type to its storage category.
    - Parses **RPCs**.
 4. Once every entity of the file is parsed, with the ones parsed on the way to
    an edge's target among them:
+   - Refuses every entity whose name is not the one protoc-gen-go gives its
+     message (`checkGoName`): generators write an entity into Go by its name.
    - Resolves edge **inverses** via `from:` back-references, inferring O2O vs
      O2M cardinality and unique-ness. It waits until here so that `from` finds
      its edge wherever each is declared: a target parsed on the way to the
