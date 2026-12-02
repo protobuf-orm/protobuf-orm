@@ -29,6 +29,7 @@ type Index struct {
 	xxx_hidden_Immutable      bool                   `protobuf:"varint,8,opt,name=immutable"`
 	xxx_hidden_Hidden         bool                   `protobuf:"varint,9,opt,name=hidden"`
 	xxx_hidden_IncludesErased bool                   `protobuf:"varint,10,opt,name=includes_erased,json=includesErased"`
+	xxx_hidden_Number         int32                  `protobuf:"varint,11,opt,name=number"`
 	XXX_raceDetectHookData    protoimpl.RaceDetectHookData
 	XXX_presence              [1]uint32
 	unknownFields             protoimpl.UnknownFields
@@ -114,14 +115,21 @@ func (x *Index) GetIncludesErased() bool {
 	return false
 }
 
+func (x *Index) GetNumber() int32 {
+	if x != nil {
+		return x.xxx_hidden_Number
+	}
+	return 0
+}
+
 func (x *Index) SetDisabled(v bool) {
 	x.xxx_hidden_Disabled = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 8)
 }
 
 func (x *Index) SetName(v string) {
 	x.xxx_hidden_Name = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 8)
 }
 
 func (x *Index) SetRefs(v []*Ref) {
@@ -130,22 +138,27 @@ func (x *Index) SetRefs(v []*Ref) {
 
 func (x *Index) SetUnique(v bool) {
 	x.xxx_hidden_Unique = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 8)
 }
 
 func (x *Index) SetImmutable(v bool) {
 	x.xxx_hidden_Immutable = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 8)
 }
 
 func (x *Index) SetHidden(v bool) {
 	x.xxx_hidden_Hidden = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 8)
 }
 
 func (x *Index) SetIncludesErased(v bool) {
 	x.xxx_hidden_IncludesErased = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 8)
+}
+
+func (x *Index) SetNumber(v int32) {
+	x.xxx_hidden_Number = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 8)
 }
 
 func (x *Index) HasDisabled() bool {
@@ -190,6 +203,13 @@ func (x *Index) HasIncludesErased() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
 }
 
+func (x *Index) HasNumber() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 7)
+}
+
 func (x *Index) ClearDisabled() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_Disabled = false
@@ -220,10 +240,24 @@ func (x *Index) ClearIncludesErased() {
 	x.xxx_hidden_IncludesErased = false
 }
 
+func (x *Index) ClearNumber() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 7)
+	x.xxx_hidden_Number = 0
+}
+
 type Index_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Disabled  *bool
+	// A disabled index is not there, as a disabled field or verb is not: it is
+	// not written to the schema and it is not a member of the reference. The
+	// rest of it is kept for whoever enables it again and is not read, except
+	// that a `number` said on it is refused rather than ignored.
+	Disabled *bool
+	// What the index is called: the database's index, and the member and the
+	// message that name a row by it in the entity's reference. Two indexes of
+	// one entity do not say the same name. Left out, the database's index is
+	// named after its columns, and a unique index has nothing to name its member
+	// by, so it is refused unless it is hidden.
 	Name      *string
 	Refs      []*Ref
 	Unique    *bool
@@ -246,6 +280,22 @@ type Index_builder struct {
 	// It says nothing on a non-unique index, or on an entity that has no erased
 	// field, so it is refused on both rather than ignored.
 	IncludesErased *bool
+	// The number this index's member takes in the entity's reference, the
+	// message that names a row by its key, a unique field or a unique index.
+	// Left out, it is the number of the index's first field, as it always was.
+	//
+	// A unique field's member takes the field's own number, so two unique
+	// indexes that begin with the same field, or one that begins with a field
+	// that is unique by itself, would be two members of one number, and the
+	// entity is refused. Putting another field first in one of them is a way
+	// out, but it orders the index's columns to suit the reference; this says
+	// the number and leaves the order alone.
+	//
+	// A member's number is on the wire, so once said it is kept, as a field's
+	// is. It says something only about a unique index that is neither hidden
+	// nor disabled, and it is refused on any other, as is a number no field
+	// could have.
+	Number *int32
 }
 
 func (b0 Index_builder) Build() *Index {
@@ -253,29 +303,33 @@ func (b0 Index_builder) Build() *Index {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Disabled != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 8)
 		x.xxx_hidden_Disabled = *b.Disabled
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 8)
 		x.xxx_hidden_Name = b.Name
 	}
 	x.xxx_hidden_Refs = &b.Refs
 	if b.Unique != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 8)
 		x.xxx_hidden_Unique = *b.Unique
 	}
 	if b.Immutable != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 8)
 		x.xxx_hidden_Immutable = *b.Immutable
 	}
 	if b.Hidden != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 8)
 		x.xxx_hidden_Hidden = *b.Hidden
 	}
 	if b.IncludesErased != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 8)
 		x.xxx_hidden_IncludesErased = *b.IncludesErased
+	}
+	if b.Number != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 8)
+		x.xxx_hidden_Number = *b.Number
 	}
 	return m0
 }
@@ -284,7 +338,7 @@ var File_orm_index_proto protoreflect.FileDescriptor
 
 const file_orm_index_proto_rawDesc = "" +
 	"\n" +
-	"\x0form/index.proto\x12\x03orm\x1a\rorm/ref.proto\"\xcc\x01\n" +
+	"\x0form/index.proto\x12\x03orm\x1a\rorm/ref.proto\"\xe4\x01\n" +
 	"\x05Index\x12\x1a\n" +
 	"\bdisabled\x18\x01 \x01(\bR\bdisabled\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1c\n" +
@@ -293,7 +347,8 @@ const file_orm_index_proto_rawDesc = "" +
 	"\timmutable\x18\b \x01(\bR\timmutable\x12\x16\n" +
 	"\x06hidden\x18\t \x01(\bR\x06hidden\x12'\n" +
 	"\x0fincludes_erased\x18\n" +
-	" \x01(\bR\x0eincludesErasedB,Z*github.com/protobuf-orm/protobuf-orm/ormpbb\beditionsp\xe8\a"
+	" \x01(\bR\x0eincludesErased\x12\x16\n" +
+	"\x06number\x18\v \x01(\x05R\x06numberB,Z*github.com/protobuf-orm/protobuf-orm/ormpbb\beditionsp\xe8\a"
 
 var file_orm_index_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_orm_index_proto_goTypes = []any{

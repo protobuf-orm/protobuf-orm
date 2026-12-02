@@ -1,0 +1,35 @@
+edition = "2023";
+
+package graphtest;
+
+import "orm.proto";
+
+option go_package = "github.com/protobuf-orm/protobuf-orm/internal/examples/graphtest";
+
+message IndexNumberSaidMeets {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  int32 product = 2 [(orm.field) = {}];
+  int32 ordinal = 3 [(orm.field) = {}];
+
+  // The number said is the key's.
+  option (orm.message) = {
+    indexes: [
+      {
+        name: "by_ordinal"
+        refs: [
+          {
+            name: "product"
+            number: 2
+          },
+          {
+            name: "ordinal"
+            number: 3
+          }
+        ]
+        unique: true
+        number: 1
+      }
+    ]
+  };
+}

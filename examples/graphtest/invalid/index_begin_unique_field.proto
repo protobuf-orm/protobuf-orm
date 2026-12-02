@@ -1,0 +1,35 @@
+edition = "2023";
+
+package graphtest;
+
+import "orm.proto";
+
+option go_package = "github.com/protobuf-orm/protobuf-orm/internal/examples/graphtest";
+
+message IndexBeginUniqueField {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  string serial = 2 [(orm.field) = {unique: true}];
+  int32 product = 3 [(orm.field) = {}];
+
+  // Begins with `serial`, which is unique by itself and so a member of the
+  // reference of number 2 already.
+  option (orm.message) = {
+    indexes: [
+      {
+        name: "by_product"
+        refs: [
+          {
+            name: "serial"
+            number: 2
+          },
+          {
+            name: "product"
+            number: 3
+          }
+        ]
+        unique: true
+      }
+    ]
+  };
+}

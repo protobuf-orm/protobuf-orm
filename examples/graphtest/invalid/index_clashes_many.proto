@@ -1,0 +1,65 @@
+edition = "2023";
+
+package graphtest;
+
+import "orm.proto";
+
+option go_package = "github.com/protobuf-orm/protobuf-orm/internal/examples/graphtest";
+
+message IndexClashesMany {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  int32 product = 2 [(orm.field) = {}];
+  int32 ordinal = 3 [(orm.field) = {}];
+  string serial = 4 [(orm.field) = {unique: true}];
+  string lot = 5 [(orm.field) = {}];
+
+  // Two clashes: two indexes that begin with `product`, and one that begins
+  // with `serial`, which is unique by itself.
+  option (orm.message) = {
+    indexes: [
+      {
+        name: "by_ordinal"
+        refs: [
+          {
+            name: "product"
+            number: 2
+          },
+          {
+            name: "ordinal"
+            number: 3
+          }
+        ]
+        unique: true
+      },
+      {
+        name: "by_lot"
+        refs: [
+          {
+            name: "product"
+            number: 2
+          },
+          {
+            name: "lot"
+            number: 5
+          }
+        ]
+        unique: true
+      },
+      {
+        name: "by_serial_lot"
+        refs: [
+          {
+            name: "serial"
+            number: 4
+          },
+          {
+            name: "lot"
+            number: 5
+          }
+        ]
+        unique: true
+      }
+    ]
+  };
+}
