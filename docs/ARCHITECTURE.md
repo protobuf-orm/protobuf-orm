@@ -119,7 +119,11 @@ editions presence, which is subtle:
 `Index` (`graph/index.go`) groups one or more props (resolved from `Ref`s by
 matching both name and number) and carries `unique` / `immutable` / `hidden`
 flags. A `hidden` unique index is written to the schema but excluded from
-generated request messages.
+generated request messages. `Number()` is the number its member takes in the
+entity's reference: the index's `number` if it says one, else its first
+field's. `parseEntity` refuses an entity whose reference would have two members
+of one number (the key, each unique field, each unique index neither hidden nor
+disabled), naming every clash, so that no generator writes such a contract.
 
 ### Rpc
 

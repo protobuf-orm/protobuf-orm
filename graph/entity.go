@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"iter"
+	"maps"
 	"slices"
+	"strings"
 
 	"github.com/protobuf-orm/protobuf-orm/internal/iters"
 	"github.com/protobuf-orm/protobuf-orm/ormpb"
@@ -210,6 +212,9 @@ func parseEntity(
 	if len(errs) > 0 {
 		return nil, fmt.Errorf(".{indexes}%w", errors.Join(errs...))
 	}
+	if err := v.checkRefNumbers(); err != nil {
+		return nil, err
+	}
 
 	rpcs, err := parseRpcs(ctx, g, v, opts.GetRpc())
 	if err != nil {
@@ -224,6 +229,74 @@ func parseEntity(
 
 	committed = true
 	return v, nil
+}
+
+// checkRefNumbers refuses an entity whose reference would have two members of
+// one number.
+//
+// The reference is the message that names a row: one member for the key, one
+// for each unique field, and one for each unique index that is neither hidden
+// nor disabled. A field's member takes the field's number and an index's takes
+// [Index.Number], which is the number of its first field unless the index says
+// one, so an index can meet a unique field or another index. It is refused
+// here, as the graph is built, so that every generator fails on it the same
+// way before any of them writes -- a contract written with two members of one
+// number is one that cannot be read back. Every clash is reported, not the
+// first.
+//
+// It runs before the key is marked unique (see the commits in parseEntity),
+// so the key is counted on its own.
+func (v *protoEntity) checkRefNumbers() error {
+	type member struct {
+		what string
+		elem Elem
+	}
+	members := map[protoreflect.FieldNumber][]member{}
+	add := func(what string, e Elem) {
+		members[e.Number()] = append(members[e.Number()], member{what, e})
+	}
+
+	add("key", v.key)
+	for f := range v.Fields() {
+		if f == Field(v.key) || !f.IsUnique() {
+			continue
+		}
+		add("field", f)
+	}
+	for index_ := range v.Indexes() {
+		index := index_.(*protoIndex)
+		if !index.IsUnique() || index.IsHidden() || index.opts.GetDisabled() {
+			continue
+		}
+		add("index", index)
+	}
+
+	errs := []error{}
+	for _, n := range slices.Sorted(maps.Keys(members)) {
+		ms := members[n]
+		if len(ms) < 2 {
+			continue
+		}
+
+		names := make([]string, len(ms))
+		indexes := 0
+		for i, m := range ms {
+			names[i] = fmt.Sprintf("%s %q", m.what, m.elem.Name())
+			if m.what == "index" {
+				indexes++
+			}
+		}
+		which := "the index"
+		if indexes > 1 {
+			which = "one of the indexes"
+		}
+		errs = append(errs, fmt.Errorf(
+			": the reference would have %d members of number %d, %s: put another field first in %s, or say its number",
+			len(ms), n, strings.Join(names, " and "), which,
+		))
+	}
+
+	return errors.Join(errs...)
 }
 
 // resolveInverses finds the edge each `from` names, and stages what a

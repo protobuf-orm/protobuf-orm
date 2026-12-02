@@ -33,4 +33,20 @@ message Index {
   // It says nothing on a non-unique index, or on an entity that has no erased
   // field, so it is refused on both rather than ignored.
   bool includes_erased = 10;
+
+  // The number this index's member takes in the entity's reference, the
+  // message that names a row by its key, a unique field or a unique index.
+  // Left out, it is the number of the index's first field, as it always was.
+  //
+  // A unique field's member takes the field's own number, so two unique
+  // indexes that begin with the same field, or one that begins with a field
+  // that is unique by itself, would be two members of one number, and the
+  // entity is refused. Putting another field first in one of them is a way
+  // out, but it orders the index's columns to suit the reference; this says
+  // the number and leaves the order alone.
+  //
+  // A member's number is on the wire, so once said it is kept, as a field's
+  // is. It says something only about a unique index, and it is refused on one
+  // that is not, as is a number no field could have.
+  int32 number = 11;
 }

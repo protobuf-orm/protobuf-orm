@@ -313,6 +313,18 @@ the schema (as a unique constraint) but excludes it from generated request
 messages. `includes_erased: true` belongs to
 [soft deletion](#erased-fields-soft-deletion) and is described there.
 
+A unique index that is not hidden is a member of the entity's reference, the
+message that names a row by its key, a unique field or a unique index. A
+field's member takes the field's number, and an index's takes the number of
+its first field, so two unique indexes that begin with the same field, or one
+that begins with a field unique by itself, would be two members of one number:
+the entity is refused, naming both. Put another field first in one of them, or
+say the index's own `number` (it is on the wire, so keep it once given):
+
+```proto
+{name: "by_serial", unique: true, number: 16, refs: [{name: "product", number: 2}, {name: "serial", number: 4}]}
+```
+
 ### Version fields (optimistic locking)
 
 A field marked `version` is the optimistic-locking column. It must be a time

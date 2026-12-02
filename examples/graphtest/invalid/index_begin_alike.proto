@@ -1,0 +1,49 @@
+edition = "2023";
+
+package graphtest;
+
+import "orm.proto";
+
+option go_package = "github.com/protobuf-orm/protobuf-orm/internal/examples/graphtest";
+
+message IndexBeginAlike {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  int32 product = 2 [(orm.field) = {}];
+  int32 ordinal = 3 [(orm.field) = {}];
+  string serial = 4 [(orm.field) = {}];
+
+  // Both begin with `product`, so both members of the reference would take 2.
+  option (orm.message) = {
+    indexes: [
+      {
+        name: "by_ordinal"
+        refs: [
+          {
+            name: "product"
+            number: 2
+          },
+          {
+            name: "ordinal"
+            number: 3
+          }
+        ]
+        unique: true
+      },
+      {
+        name: "by_serial"
+        refs: [
+          {
+            name: "product"
+            number: 2
+          },
+          {
+            name: "serial"
+            number: 4
+          }
+        ]
+        unique: true
+      }
+    ]
+  };
+}

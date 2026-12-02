@@ -9,6 +9,7 @@ import (
 
 	"github.com/protobuf-orm/protobuf-orm/internal/iters"
 	"github.com/protobuf-orm/protobuf-orm/ormpb"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
@@ -17,6 +18,9 @@ type Index interface {
 	Entity() Entity
 
 	Name() string
+	// Number is the number this index's member takes in the entity's
+	// reference: the one the index says, or else the number of its first
+	// field.
 	Number() protoreflect.FieldNumber
 	Props() iter.Seq[Prop]
 
@@ -87,6 +91,22 @@ func parseIndex(
 		}
 	}
 
+	// The number is that of a member of the reference, which only a unique
+	// index has, and a member is a field of a message, so it is a number a
+	// field could have.
+	if opts.HasNumber() {
+		if !opts.GetUnique() {
+			errs = append(errs, errors.New(": number says nothing about an index that is not unique, since only a unique index is a member of the reference"))
+		} else if n := protowire.Number(opts.GetNumber()); !n.IsValid() ||
+			(protowire.FirstReservedNumber <= n && n <= protowire.LastReservedNumber) {
+			errs = append(errs, fmt.Errorf(": number %d is not one a field can have: it is from %d to %d, and not from %d to %d",
+				opts.GetNumber(),
+				protowire.MinValidNumber, protowire.MaxValidNumber,
+				protowire.FirstReservedNumber, protowire.LastReservedNumber,
+			))
+		}
+	}
+
 	if len(errs) > 0 {
 		return nil, errors.Join(errs...)
 	}
@@ -102,6 +122,9 @@ func (i *protoIndex) Name() string {
 }
 
 func (i *protoIndex) Number() protoreflect.FieldNumber {
+	if i.opts.HasNumber() {
+		return protoreflect.FieldNumber(i.opts.GetNumber())
+	}
 	return i.props[0].Number()
 }
 
