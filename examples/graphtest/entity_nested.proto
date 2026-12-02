@@ -1,0 +1,22 @@
+edition = "2023";
+
+package graphtest;
+
+import "orm.proto";
+
+option go_package = "github.com/protobuf-orm/protobuf-orm/internal/examples/graphtest";
+
+// An entity declared inside another message that no edge names: the graph
+// reads a file's top-level messages, so it is not an entity of the graph, and
+// nothing about its name is refused.
+message EntityHoldsNested {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  message Part {
+    int32 id = 1 [(orm.field) = {key: true}];
+
+    option (orm.message) = {};
+  }
+
+  option (orm.message) = {};
+}

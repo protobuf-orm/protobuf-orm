@@ -107,6 +107,19 @@ func Parse(ctx context.Context, g *Graph, f protoreflect.FileDescriptor) error {
 		return errors.Join(errs...)
 	}
 
+	// Every generator writes an entity into Go by its name, so one that
+	// protoc-gen-go names otherwise is refused, every one of the file at once,
+	// before any generator writes something that does not compile. It is
+	// asked last: what else is wrong with the file is said first.
+	for _, v := range added {
+		if err := v.checkGoName(); err != nil {
+			errs = append(errs, fmt.Errorf("%s%w", v.FullName(), err))
+		}
+	}
+	if len(errs) > 0 {
+		return errors.Join(errs...)
+	}
+
 	for _, commit := range commits {
 		commit()
 	}

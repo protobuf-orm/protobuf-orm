@@ -1,0 +1,42 @@
+edition = "2023";
+
+package graphtest;
+
+import "orm.proto";
+
+option go_package = "github.com/protobuf-orm/protobuf-orm/internal/examples/graphtest";
+
+// Every generator writes an entity into Go by its name, and protoc-gen-go
+// names these messages `Spool`, `Func`, `MySpool` and `EntityO2M` (a letter
+// after a digit begins a word): each is refused, all of them at once.
+
+message spool {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  option (orm.message) = {};
+}
+
+message func {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  option (orm.message) = {};
+}
+
+message my_spool {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  option (orm.message) = {};
+}
+
+message EntityO2m {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  option (orm.message) = {};
+}
+
+// Named as Go names it, so not refused, nor named in the refusal.
+message EntityNamedAsGo {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  option (orm.message) = {};
+}
