@@ -9,7 +9,10 @@ import (
 	"github.com/protobuf-orm/protobuf-orm/ormpb"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/compiler/protogen"
+	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/descriptorpb"
+	"google.golang.org/protobuf/types/pluginpb"
 )
 
 // goName resolves a GoIdent to its bare type name (ignoring the import path),
@@ -56,4 +59,81 @@ func TestGoTypeImportPath(t *testing.T) {
 		return string(v.GoImportPath) + "." + v.GoName
 	})
 	x.Equal("uuid.UUID", got)
+}
+
+// protoc-gen-go names an enum's or a message's Go type, and every generator
+// writes a field of it by what GoType answers, so the two must be one name.
+// protogen is asked: it is built over a file of enums and messages top-level
+// and nested, named plainly and named as Go would not, and for a field of each
+// GoType must answer the GoIdent protogen gives the field's enum or message.
+func TestGoTypeIsProtogens(t *testing.T) {
+	x := require.New(t)
+
+	file := graphtest.File_graphtest_gotype_proto
+	gen, err := protogen.Options{}.New(&pluginpb.CodeGeneratorRequest{
+		FileToGenerate: []string{file.Path()},
+		ProtoFile:      []*descriptorpb.FileDescriptorProto{protodesc.ToFileDescriptorProto(file)},
+	})
+	x.NoError(err)
+	f, ok := gen.FilesByPath[file.Path()]
+	x.True(ok)
+
+	ident := func(v protogen.GoIdent) string {
+		return string(v.GoImportPath) + "." + v.GoName
+	}
+
+	// Every enum and message of the file has a field in GoTypes, so none of
+	// them is left unasked.
+	declared := map[string]bool{}
+	var walk func(ms []*protogen.Message)
+	walk = func(ms []*protogen.Message) {
+		for _, m := range ms {
+			if m.Desc.Name() != "GoTypes" {
+				declared[ident(m.GoIdent)] = false
+			}
+			for _, e := range m.Enums {
+				declared[ident(e.GoIdent)] = false
+			}
+			walk(m.Messages)
+		}
+	}
+	for _, e := range f.Enums {
+		declared[ident(e.GoIdent)] = false
+	}
+	walk(f.Messages)
+
+	var holder *protogen.Message
+	for _, m := range f.Messages {
+		if m.Desc.Name() == "GoTypes" {
+			holder = m
+		}
+	}
+	x.NotNil(holder)
+
+	for _, field := range holder.Fields {
+		var want protogen.GoIdent
+		typ := ormpb.Type_TYPE_ENUM
+		if field.Enum != nil {
+			want = field.Enum.GoIdent
+		} else {
+			want = field.Message.GoIdent
+			typ = ormpb.Type_TYPE_JSON
+		}
+		t.Run(want.GoName, func(t *testing.T) {
+			require.Equal(t, ident(want), gogen.GoType(field.Desc, typ, ident))
+		})
+		declared[ident(want)] = true
+	}
+	for name, asked := range declared {
+		x.True(asked, "%s has no field in GoTypes", name)
+	}
+
+	// And the names this is about are among them, as protogen gives them.
+	for _, name := range []string{
+		"Kind", "Chan", "MyKind", "Unit_Kind", "UnitChan", "Outer_Inner_Kind", "OuterInner_Kind",
+		"Plain", "Select", "MyThing", "Unit_Part", "UnitMyPart", "Outer_Inner_Leaf", "OuterInner", "OuterInner_Leaf",
+	} {
+		_, ok := declared[string(f.GoImportPath)+"."+name]
+		x.True(ok, name)
+	}
 }

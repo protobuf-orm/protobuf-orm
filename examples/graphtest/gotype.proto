@@ -1,0 +1,92 @@
+edition = "2023";
+
+package graphtest;
+
+option go_package = "github.com/protobuf-orm/protobuf-orm/internal/examples/graphtest";
+
+// Enums and messages named plainly and named as Go would not, top-level and
+// nested, for the test that asks protogen what protoc-gen-go calls each and
+// compares gogen.GoType's answer for a field of it. `GoTypes` holds a field of
+// every enum and message declared here, and the test says so.
+
+enum Kind {
+  KIND_UNSPECIFIED = 0;
+}
+
+// Go's `Chan`.
+enum chan {
+  CHAN_UNSPECIFIED = 0;
+}
+
+// Go's `MyKind`.
+enum my_kind {
+  MY_KIND_UNSPECIFIED = 0;
+}
+
+message Plain {}
+
+// Go's `Select`.
+message select {}
+
+// Go's `MyThing`.
+message my_thing {}
+
+message Unit {
+  // Go's `Unit_Kind`.
+  enum Kind {
+    UNIT_KIND_UNSPECIFIED = 0;
+  }
+  // Go's `UnitChan`: a `.` before a lower-case letter is dropped, not
+  // written `_`.
+  enum chan {
+    UNIT_CHAN_UNSPECIFIED = 0;
+  }
+  // Go's `Unit_Part`.
+  message Part {}
+  // Go's `UnitMyPart`.
+  message my_part {}
+}
+
+message Outer {
+  // Go's `Outer_Inner`.
+  message Inner {
+    // Go's `Outer_Inner_Kind`.
+    enum Kind {
+      OUTER_INNER_KIND_UNSPECIFIED = 0;
+    }
+    // Go's `Outer_Inner_Leaf`.
+    message Leaf {}
+  }
+
+  // Go's `OuterInner`, and its own nested `OuterInner_…`.
+  message inner {
+    // Go's `OuterInner_Kind`.
+    enum Kind {
+      OUTER_INNER_LOWER_KIND_UNSPECIFIED = 0;
+    }
+    // Go's `OuterInner_Leaf`.
+    message Leaf {}
+  }
+}
+
+message GoTypes {
+  Kind kind = 1;
+  chan chan = 2;
+  my_kind my_kind = 3;
+  Unit.Kind unit_kind = 4;
+  Unit.chan unit_chan = 5;
+  Outer.Inner.Kind outer_inner_kind = 6;
+  Outer.inner.Kind outer_inner_lower_kind = 7;
+
+  Plain plain = 16;
+  select select = 17;
+  my_thing my_thing = 18;
+  Unit unit = 19;
+  Unit.Part unit_part = 20;
+  Unit.my_part unit_my_part = 21;
+  Outer outer = 22;
+  Outer.Inner outer_inner = 23;
+  Outer.Inner.Leaf outer_inner_leaf = 24;
+  Outer.inner outer_inner_lower = 25;
+  Outer.inner.Leaf outer_inner_lower_leaf = 26;
+}

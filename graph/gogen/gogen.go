@@ -27,6 +27,7 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 
 	"github.com/protobuf-orm/protobuf-orm/graph"
+	"github.com/protobuf-orm/protobuf-orm/internal/goname"
 	"github.com/protobuf-orm/protobuf-orm/ormpb"
 )
 
@@ -52,6 +53,15 @@ func GoTypeOf(p graph.Prop, f func(v protogen.GoIdent) string) string {
 	return GoType(p.Descriptor(), p.Type(), f)
 }
 
+// GoType answers the Go type of a field as a generator writes it, with f
+// saying how an identifier of another package is written.
+//
+// An enum or a message is named as protoc-gen-go names its Go type: its full
+// name less its file's package, camel-cased, a nesting `.` written `_`. So
+// `Unit.Kind` is `Unit_Kind`, and `enum chan` is `Chan`. protogen knows that
+// name as a GoIdent, but only for a file of a Plugin, and the field given here
+// is a descriptor; [goname.Of] is the same rule, held to protogen's answer by
+// this package's tests.
 func GoType(d protoreflect.FieldDescriptor, t ormpb.Type, f func(v protogen.GoIdent) string) string {
 	switch d.Kind() {
 	case protoreflect.BoolKind:
@@ -59,7 +69,7 @@ func GoType(d protoreflect.FieldDescriptor, t ormpb.Type, f func(v protogen.GoId
 	case protoreflect.EnumKind:
 		d := d.Enum()
 		pkg := MustGetGoImportPath(d.ParentFile())
-		return f(pkg.Ident(string(d.Name())))
+		return f(pkg.Ident(goname.Of(d)))
 	case protoreflect.Int32Kind,
 		protoreflect.Sint32Kind,
 		protoreflect.Sfixed32Kind:
@@ -99,14 +109,8 @@ func GoType(d protoreflect.FieldDescriptor, t ormpb.Type, f func(v protogen.GoId
 
 		default:
 			d := d.Message()
-			name := string(d.FullName())
-			if pkg := string(d.ParentFile().Package()); pkg != "" {
-				name = strings.TrimPrefix(name, pkg+".")
-			}
-			name = strings.ReplaceAll(name, ".", "_")
-
 			pkg := MustGetGoImportPath(d.ParentFile())
-			return f(pkg.Ident(name))
+			return f(pkg.Ident(goname.Of(d)))
 		}
 
 	case protoreflect.GroupKind:
