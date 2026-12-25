@@ -1,0 +1,22 @@
+edition = "2023";
+
+package graphtest;
+
+import "google/protobuf/timestamp.proto";
+
+option features.message_encoding = DELIMITED;
+option go_package = "github.com/protobuf-orm/protobuf-orm/internal/examples/graphtest";
+
+// Message fields written to the wire as a group is, for the test that their Go
+// type is the one a length-prefixed field of the message has. The whole file
+// says so, so a map of messages is under it as well.
+message GoTypesDelimited {
+  message Part {}
+
+  Part part = 1;
+  google.protobuf.Timestamp time = 2;
+  map<string, Part> parts = 3;
+
+  // The same message as `part`, for comparison.
+  Part part_prefixed = 4 [features.message_encoding = LENGTH_PREFIXED];
+}

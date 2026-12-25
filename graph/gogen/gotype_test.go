@@ -52,6 +52,23 @@ func TestGoType(t *testing.T) {
 	}
 }
 
+// Under editions a message field may be encoded DELIMITED, and its descriptor
+// then says its kind is a group. Only the wire differs, so the Go type is the
+// one a length-prefixed field has.
+func TestGoTypeDelimited(t *testing.T) {
+	x := require.New(t)
+
+	fields := graphtest.File_graphtest_gotype_delimited_proto.Messages().ByName("GoTypesDelimited").Fields()
+	part, prefixed := fields.ByName("part"), fields.ByName("part_prefixed")
+	x.Equal(protoreflect.GroupKind, part.Kind())
+	x.Equal(protoreflect.MessageKind, prefixed.Kind())
+
+	x.Equal("GoTypesDelimited_Part", gogen.GoType(part, ormpb.Type_TYPE_GROUP, goName))
+	x.Equal(gogen.GoType(prefixed, ormpb.Type_TYPE_JSON, goName), gogen.GoType(part, ormpb.Type_TYPE_JSON, goName))
+	x.Equal("Time", gogen.GoType(fields.ByName("time"), ormpb.Type_TYPE_TIME, goName))
+	x.Equal("map[string]GoTypesDelimited_Part", gogen.GoType(fields.ByName("parts"), ormpb.Type_TYPE_JSON, goName))
+}
+
 func TestGoTypeImportPath(t *testing.T) {
 	x := require.New(t)
 	id := library.File_library_user_proto.Messages().ByName("User").Fields().ByNumber(1)

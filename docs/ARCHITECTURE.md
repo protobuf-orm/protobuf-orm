@@ -151,7 +151,8 @@ request/response message full-names under a `<Entity>Service` as
 
 `graph/type.go` maps a proto field to its Go type (`GoType` / `GoTypeOf`),
 handling UUID→`uuid.UUID`, Timestamp→`time.Time`, maps, enums, and nested
-message name flattening. `ormpb/type.go` maps between proto kinds and the ORM
+message name flattening. A message field encoded `DELIMITED` has the type a
+length-prefixed one has. `ormpb/type.go` maps between proto kinds and the ORM
 `Type` enum (`TypeFromKind`, `DeduceType`) and provides `Decay()` to collapse a
 type to its storage category.
 

@@ -96,7 +96,11 @@ func GoType(d protoreflect.FieldDescriptor, t ormpb.Type, f func(v protogen.GoId
 		} else {
 			return "[]byte"
 		}
-	case protoreflect.MessageKind:
+	// A message field of an edition may be encoded DELIMITED, and its kind is
+	// then a group. Only the wire differs: protoc-gen-go gives it the type it
+	// gives a length-prefixed one.
+	case protoreflect.MessageKind,
+		protoreflect.GroupKind:
 		switch {
 		case d.IsMap():
 			// Key must be scalar so t and f are not needed.
@@ -112,9 +116,6 @@ func GoType(d protoreflect.FieldDescriptor, t ormpb.Type, f func(v protogen.GoId
 			pkg := MustGetGoImportPath(d.ParentFile())
 			return f(pkg.Ident(goname.Of(d)))
 		}
-
-	case protoreflect.GroupKind:
-		panic("not implemented: group")
 	default:
 		panic("unknown field kind")
 	}
