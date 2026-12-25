@@ -527,7 +527,9 @@ binary that describes an entity:
 - Extension handles `E_Message`, `E_Field`, `E_Edge`
 - `Type` and its helpers `TypeFromKind`, `DeduceType`, `Type.Decay`,
   `Type.IsScalar`, `Type.IsMessage`
-- `Ref` helpers `RefByNumber`, `RefByName`, `Ref.Access`
+- `Ref` helpers `RefByNumber`, `RefByName`, `Ref.Access`. These take a name or a
+  number alone; the graph does not, and resolves an index's `refs` and an edge's
+  `from` by name and number both
 
 ## Development
 
