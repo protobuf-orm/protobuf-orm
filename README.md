@@ -336,6 +336,10 @@ say the index's own `number` (it is on the wire, so keep it once given):
 {name: "by_serial", unique: true, number: 16, refs: [{name: "product", number: 2}, {name: "serial", number: 4}]}
 ```
 
+A member is named after its field or its index, so such an index named as the
+key or as a unique field is refused too, whatever their numbers are: name the
+index otherwise. Named as a field that is not unique, it meets nothing.
+
 ### Version fields (optimistic locking)
 
 A field marked `version` is the optimistic-locking column. It must be a time

@@ -127,8 +127,8 @@ having no name for its member.
 `Number()` is the number its member takes in the
 entity's reference: the index's `number` if it says one, else its first
 field's. `parseEntity` refuses an entity whose reference would have two members
-of one number (the key, each unique field, each unique index neither hidden nor
-disabled), naming every clash, so that no generator writes such a contract.
+of one number or of one name (the key, each unique field, each unique index
+neither hidden nor disabled; a unique edge is not one), naming every clash, so that no generator writes such a contract.
 
 ### Rpc
 

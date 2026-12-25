@@ -144,6 +144,27 @@ func TestIndexName(t *testing.T) {
 		x.NotContains(err.Error(), "by_serial")
 	}))
 
+	// A member of the reference is named after its index, or after its field,
+	// and two of one name do not compile, whatever their numbers are.
+	t.Run("an index named as the key or a unique field is refused, both named", WithGraph(func(ctx context.Context, x *require.Assertions, g *graph.Graph) {
+		err := graph.Parse(ctx, g, graphtest.File_graphtest_invalid_index_name_meets_member_proto)
+		x.Error(err)
+		x.ErrorContains(err, `graphtest.IndexNamedAsKey: the reference would have 2 members named "id", key "id" and index "id": name the index otherwise`)
+		x.ErrorContains(err, `graphtest.IndexNamedAsUniqueField: the reference would have 2 members named "serial", field "serial" and index "serial": name the index otherwise`)
+		x.Empty(g.Entities, "and nothing of the file is in the graph")
+
+		// One that meets it in number as well is told of both at once.
+		x.ErrorContains(err, `graphtest.IndexNamedAndNumberedAsUniqueField: the reference would have 2 members of number 2, field "serial" and index "serial"`)
+		x.Equal(2, strings.Count(err.Error(), `2 members named "serial"`))
+	}))
+	t.Run("an index named as a prop is not refused where they are not both members", WithEntity(graphtest.File_graphtest_index_proto, "IndexNamedAsNoMember", func(x *require.Assertions, g *graph.Graph, entity graph.Entity) {
+		names := []string{}
+		for idx := range entity.Indexes() {
+			names = append(names, idx.Name())
+		}
+		x.Equal([]string{"alias", "id", "serial", "owner"}, names)
+	}))
+
 	// An index that says no name is named by the database after its columns,
 	// so indexes of no name are not two of one name.
 	t.Run("indexes of no name are not two of one name", WithEntity(graphtest.File_graphtest_index_proto, "IndexUnnamed", func(x *require.Assertions, g *graph.Graph, entity graph.Entity) {
