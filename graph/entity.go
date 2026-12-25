@@ -70,7 +70,15 @@ func parseEntity(
 	m protoreflect.MessageDescriptor,
 ) (*protoEntity, error) {
 	if v, ok := g.Entities[m.FullName()]; ok {
-		return v.(*protoEntity), nil
+		// The map is exported and [Entity] is an interface, so what is in it
+		// may be somebody else's. Parse builds on what only its own entities
+		// have, so it can neither take such a one as this message's nor put
+		// its own over it.
+		u, ok := v.(*protoEntity)
+		if !ok {
+			return nil, fmt.Errorf(": the graph already has an entity of this name that Parse did not make, a %T: take it out of the graph's Entities, or leave this file out", v)
+		}
+		return u, nil
 	}
 
 	opts := proto.GetExtension(m.Options(), ormpb.E_Message).(*ormpb.MessageOptions)
