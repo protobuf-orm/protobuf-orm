@@ -315,8 +315,8 @@ option (orm.message) = {
 };
 ```
 
-An index must reference at least one prop, and no two indexes of an entity
-say one name. An index may say none (the database's is then named after its
+An index must reference at least one prop and none of them twice, and no two
+indexes of an entity say one name. An index may say none (the database's is then named after its
 columns), unless it is unique and not hidden, since its member in the reference
 is named after it. `disabled: true` means the index is not there, as on a field.
 `hidden: true` writes the index to

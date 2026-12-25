@@ -117,7 +117,7 @@ editions presence, which is subtle:
 ### Index
 
 `Index` (`graph/index.go`) groups one or more props (resolved from `Ref`s by
-matching both name and number) and carries `unique` / `immutable` / `hidden`
+matching both name and number, each prop once) and carries `unique` / `immutable` / `hidden`
 flags. A `hidden` unique index is written to the schema but excluded from
 generated request messages. A `disabled` index is not there: `parseIndex`
 answers nil, as `parseProp` does for a disabled prop, so it is in neither

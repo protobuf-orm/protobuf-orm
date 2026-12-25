@@ -73,6 +73,13 @@ func parseIndex(
 	}
 
 	errs := []error{}
+	// Where each prop is first named. A prop named again adds nothing to an
+	// index: what the index covers and the order of it are said already. But
+	// it is written again, as a second field of one name in the message that
+	// names a row by the index, which does not compile, and as a second column
+	// of the database's index, which nothing refuses. It is refused rather
+	// than dropped, since whoever wrote it most likely meant another prop.
+	at := map[protoreflect.FieldNumber]int{}
 	for i, ref := range opts.GetRefs() {
 		prop, ok := iters.Find(e.Props(), func(p Prop) bool {
 			return int32(p.Number()) == ref.GetNumber()
@@ -85,6 +92,11 @@ func parseIndex(
 			errs = append(errs, fmt.Errorf("[%d(%s:%d)]: name not matched, expected %q but referenced prop is named %q", i, ref.GetName(), ref.GetNumber(), ref.GetName(), name))
 			continue
 		}
+		if j, ok := at[prop.Number()]; ok {
+			errs = append(errs, fmt.Errorf("[%d(%s:%d)]: the index names this prop already, at [%d]: name each prop once", i, ref.GetName(), ref.GetNumber(), j))
+			continue
+		}
+		at[prop.Number()] = i
 
 		v.props = append(v.props, prop)
 	}

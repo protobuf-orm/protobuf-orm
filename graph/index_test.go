@@ -40,6 +40,17 @@ func TestIndexValidity(t *testing.T) {
 		x.Equal(1, strings.Count(err.Error(), "name not matched"))
 		x.NotContains(err.Error(), "reference not found")
 	}))
+	// A unique one was a message with two fields of one name, which does not
+	// compile, and any other a database index over one column twice, which
+	// nothing refused.
+	t.Run("an index that names a prop twice is refused, unique or not", WithGraph(func(ctx context.Context, x *require.Assertions, g *graph.Graph) {
+		err := graph.Parse(ctx, g, graphtest.File_graphtest_invalid_index_ref_twice_proto)
+		x.Error(err)
+		x.ErrorContains(err, "graphtest.IndexRefTwiceUnique.{indexes}[0(by_serial)][1(serial:2)]: the index names this prop already, at [0]: name each prop once")
+		x.ErrorContains(err, "graphtest.IndexRefTwicePlain.{indexes}[0(by_serial)][2(serial:2)]: the index names this prop already, at [0]: name each prop once")
+		x.NotContains(err.Error(), "product")
+		x.Empty(g.Entities, "and nothing of the file is in the graph")
+	}))
 }
 
 // The reference names a row by its key, by each unique field and by each
