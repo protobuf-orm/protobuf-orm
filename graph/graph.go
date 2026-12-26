@@ -11,7 +11,9 @@ import (
 )
 
 // Graph is the parsed schema model: the set of entities (keyed by their proto
-// full name) resolved from one or more proto files.
+// full name) resolved from one or more proto files. The zero value is an empty
+// graph, given its map on the first write; [NewGraph] is one that has it
+// already.
 type Graph struct {
 	Entities map[protoreflect.FullName]Entity
 }
@@ -26,16 +28,20 @@ func NewGraph() *Graph {
 
 // Clone returns a shallow copy of the graph: the entity map is duplicated but
 // the entity values are shared. It is used by [Parse] to stage a file's
-// entities so a failed parse does not mutate the original graph.
+// entities so a failed parse does not mutate the original graph. The clone has
+// a map to write to even if g, a zero value, has none.
 func (g *Graph) Clone() *Graph {
-	return &Graph{
-		Entities: maps.Clone(g.Entities),
-	}
+	h := NewGraph()
+	h.InPlaceMerge(g)
+	return h
 }
 
 // InPlaceMerge copies every entity from h into g, overwriting entries with the
 // same name.
 func (g *Graph) InPlaceMerge(h *Graph) {
+	if g.Entities == nil {
+		g.Entities = map[protoreflect.FullName]Entity{}
+	}
 	maps.Copy(g.Entities, h.Entities)
 }
 

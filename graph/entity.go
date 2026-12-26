@@ -70,7 +70,15 @@ func parseEntity(
 	m protoreflect.MessageDescriptor,
 ) (*protoEntity, error) {
 	if v, ok := g.Entities[m.FullName()]; ok {
-		return v.(*protoEntity), nil
+		// The map is exported and [Entity] is an interface, so what is in it
+		// may be somebody else's. Parse builds on what only its own entities
+		// have, so it can neither take such a one as this message's nor put
+		// its own over it.
+		u, ok := v.(*protoEntity)
+		if !ok {
+			return nil, fmt.Errorf(": the graph already has an entity of this name that Parse did not make, a %T: take it out of the graph's Entities, or leave this file out", v)
+		}
+		return u, nil
 	}
 
 	opts := proto.GetExtension(m.Options(), ormpb.E_Message).(*ormpb.MessageOptions)
@@ -244,7 +252,7 @@ func parseEntity(
 	if len(errs) > 0 {
 		return nil, fmt.Errorf(".{indexes}%w", errors.Join(errs...))
 	}
-	if err := v.checkRefNumbers(); err != nil {
+	if err := v.checkRefMembers(); err != nil {
 		return nil, err
 	}
 
@@ -263,8 +271,8 @@ func parseEntity(
 	return v, nil
 }
 
-// checkRefNumbers refuses an entity whose reference would have two members of
-// one number.
+// checkRefMembers refuses an entity whose reference would have two members of
+// one number, or two of one name.
 //
 // The reference is the message that names a row: one member for the key, one
 // for each unique field, and one for each unique index that is not hidden (a
@@ -276,16 +284,32 @@ func parseEntity(
 // number is one that cannot be read back. Every clash is reported, not the
 // first.
 //
+// A member is named after its field or its index, so an index can meet the key
+// or a unique field in name as well, whatever the numbers are, and saying a
+// number does not help it. Two fields of one name are protobuf's to refuse and
+// two indexes of one name are refused in parseEntity, so it is always an index
+// that is told to be named otherwise. Only members are compared: an index
+// named as a field that is not unique is the usual way to name an index of one
+// field, and an index that is hidden or not unique has no member to meet.
+//
+// An edge is not counted, in number or in name, even when it is unique: it is
+// never written as a member, and protoc-gen-orm-service and
+// protoc-gen-orm-go refuse a unique edge themselves where they come to write
+// the reference. [Entity.Keys] does yield it, but the keys are what is unique,
+// not what the reference has.
+//
 // It runs before the key is marked unique (see the commits in parseEntity),
 // so the key is counted on its own.
-func (v *protoEntity) checkRefNumbers() error {
+func (v *protoEntity) checkRefMembers() error {
 	type member struct {
 		what string
 		elem Elem
 	}
 	members := map[protoreflect.FieldNumber][]member{}
+	named := map[string][]member{}
 	add := func(what string, e Elem) {
 		members[e.Number()] = append(members[e.Number()], member{what, e})
+		named[e.Name()] = append(named[e.Name()], member{what, e})
 	}
 
 	add("key", v.key)
@@ -325,6 +349,21 @@ func (v *protoEntity) checkRefNumbers() error {
 		errs = append(errs, fmt.Errorf(
 			": the reference would have %d members of number %d, %s: put another field first in %s, or say its number",
 			len(ms), n, strings.Join(names, " and "), which,
+		))
+	}
+	for _, name := range slices.Sorted(maps.Keys(named)) {
+		ms := named[name]
+		if len(ms) < 2 {
+			continue
+		}
+
+		names := make([]string, len(ms))
+		for i, m := range ms {
+			names[i] = fmt.Sprintf("%s %q", m.what, m.elem.Name())
+		}
+		errs = append(errs, fmt.Errorf(
+			": the reference would have %d members named %q, %s: name the index otherwise",
+			len(ms), name, strings.Join(names, " and "),
 		))
 	}
 

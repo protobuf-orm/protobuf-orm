@@ -182,3 +182,66 @@ message IndexUnnamed {
     ]
   };
 }
+
+message IndexNamedAsOwner {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  option (orm.message) = {};
+}
+
+// Indexes named as props of the entity are, where the two are not both members
+// of its reference: the field is not unique, the index is hidden or is not
+// unique, or the prop is an edge, which is no member even when it is unique.
+message IndexNamedAsNoMember {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  string alias = 2 [(orm.field) = {}];
+  string serial = 3 [(orm.field) = {unique: true}];
+  IndexNamedAsOwner owner = 4 [(orm.edge) = {unique: true}];
+  int32 product = 5 [(orm.field) = {}];
+
+  option (orm.message) = {
+    indexes: [
+      {
+        name: "alias"
+        refs: [
+          {
+            name: "alias"
+            number: 2
+          }
+        ]
+        unique: true
+      },
+      {
+        name: "id"
+        refs: [
+          {
+            name: "product"
+            number: 5
+          }
+        ]
+        unique: true
+        hidden: true
+      },
+      {
+        name: "serial"
+        refs: [
+          {
+            name: "product"
+            number: 5
+          }
+        ]
+      },
+      {
+        name: "owner"
+        refs: [
+          {
+            name: "product"
+            number: 5
+          }
+        ]
+        unique: true
+      }
+    ]
+  };
+}

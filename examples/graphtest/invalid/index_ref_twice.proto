@@ -1,0 +1,65 @@
+edition = "2023";
+
+package graphtest;
+
+import "orm.proto";
+
+option go_package = "github.com/protobuf-orm/protobuf-orm/internal/examples/graphtest";
+
+// Unique and not hidden, so a member of the reference whose message would have
+// two fields of one name.
+message IndexRefTwiceUnique {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  string serial = 2 [(orm.field) = {}];
+
+  option (orm.message) = {
+    indexes: [
+      {
+        name: "by_serial"
+        refs: [
+          {
+            name: "serial"
+            number: 2
+          },
+          {
+            name: "serial"
+            number: 2
+          }
+        ]
+        unique: true
+      }
+    ]
+  };
+}
+
+// Only the database's, which would be written over one column twice; and the
+// two are not side by side.
+message IndexRefTwicePlain {
+  int32 id = 1 [(orm.field) = {key: true}];
+
+  string serial = 2 [(orm.field) = {}];
+  int32 product = 3 [(orm.field) = {}];
+
+  option (orm.message) = {
+    indexes: [
+      {
+        name: "by_serial"
+        refs: [
+          {
+            name: "serial"
+            number: 2
+          },
+          {
+            name: "product"
+            number: 3
+          },
+          {
+            name: "serial"
+            number: 2
+          }
+        ]
+      }
+    ]
+  };
+}

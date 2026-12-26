@@ -315,8 +315,8 @@ option (orm.message) = {
 };
 ```
 
-An index must reference at least one prop, and no two indexes of an entity
-say one name. An index may say none (the database's is then named after its
+An index must reference at least one prop and none of them twice, and no two
+indexes of an entity say one name. An index may say none (the database's is then named after its
 columns), unless it is unique and not hidden, since its member in the reference
 is named after it. `disabled: true` means the index is not there, as on a field.
 `hidden: true` writes the index to
@@ -335,6 +335,10 @@ say the index's own `number` (it is on the wire, so keep it once given):
 ```proto
 {name: "by_serial", unique: true, number: 16, refs: [{name: "product", number: 2}, {name: "serial", number: 4}]}
 ```
+
+A member is named after its field or its index, so such an index named as the
+key or as a unique field is refused too, whatever their numbers are: name the
+index otherwise. Named as a field that is not unique, it meets nothing.
 
 ### Version fields (optimistic locking)
 
@@ -523,7 +527,9 @@ binary that describes an entity:
 - Extension handles `E_Message`, `E_Field`, `E_Edge`
 - `Type` and its helpers `TypeFromKind`, `DeduceType`, `Type.Decay`,
   `Type.IsScalar`, `Type.IsMessage`
-- `Ref` helpers `RefByNumber`, `RefByName`, `Ref.Access`
+- `Ref` helpers `RefByNumber`, `RefByName`, `Ref.Access`. These take a name or a
+  number alone; the graph does not, and resolves an index's `refs` and an edge's
+  `from` by name and number both
 
 ## Development
 

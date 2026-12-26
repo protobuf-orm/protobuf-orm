@@ -117,7 +117,7 @@ editions presence, which is subtle:
 ### Index
 
 `Index` (`graph/index.go`) groups one or more props (resolved from `Ref`s by
-matching both name and number) and carries `unique` / `immutable` / `hidden`
+matching both name and number, each prop once) and carries `unique` / `immutable` / `hidden`
 flags. A `hidden` unique index is written to the schema but excluded from
 generated request messages. A `disabled` index is not there: `parseIndex`
 answers nil, as `parseProp` does for a disabled prop, so it is in neither
@@ -127,8 +127,8 @@ having no name for its member.
 `Number()` is the number its member takes in the
 entity's reference: the index's `number` if it says one, else its first
 field's. `parseEntity` refuses an entity whose reference would have two members
-of one number (the key, each unique field, each unique index neither hidden nor
-disabled), naming every clash, so that no generator writes such a contract.
+of one number or of one name (the key, each unique field, each unique index
+neither hidden nor disabled; a unique edge is not one), naming every clash, so that no generator writes such a contract.
 
 ### Rpc
 
@@ -151,7 +151,8 @@ request/response message full-names under a `<Entity>Service` as
 
 `graph/type.go` maps a proto field to its Go type (`GoType` / `GoTypeOf`),
 handling UUID→`uuid.UUID`, Timestamp→`time.Time`, maps, enums, and nested
-message name flattening. `ormpb/type.go` maps between proto kinds and the ORM
+message name flattening. A message field encoded `DELIMITED` has the type a
+length-prefixed one has. `ormpb/type.go` maps between proto kinds and the ORM
 `Type` enum (`TypeFromKind`, `DeduceType`) and provides `Decay()` to collapse a
 type to its storage category.
 
